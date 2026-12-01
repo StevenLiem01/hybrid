@@ -14,6 +14,8 @@
 2. Buka terminal proyek dan jalankan `npm install`.
 3. Jalankan `npx expo start`.
 4. Pindai kode QR via aplikasi Expo Go atau gunakan Emulator.
+5. Email: titi@gmail.com
+6. Password: titi1234
 
 ---
 

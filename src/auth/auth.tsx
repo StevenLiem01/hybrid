@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { getAuth, signInWithEmailAndPassword } from "firebase/auth"
 
 export type User = { id: string; name: string; phone: string; password: string };
 type AuthResult = { ok: true } | { ok: false; error: string };

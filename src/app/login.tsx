@@ -1,23 +1,22 @@
 import { Eye, EyeOff, Scissors } from 'lucide-react-native';
 import { useState } from 'react';
-import { useAuth } from '@/auth/auth';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { auth } from '../../firebaseConfig'
 
 import Button from '@/components/ui/button';
 import TextField from '@/components/ui/text-field';
 import { colors } from '@/constants/palette';
 import { useRouter } from 'expo-router';
-import { formatPhone, phoneDigits } from '@/auth/formatPhone';
 
-type Errors = { phone?: string; password?: string };
+type Errors = { email?: string; password?: string };
 
 export default function LoginScreen() {
     const router = useRouter();
-    const { login } = useAuth();
     const [formError, SetFormError] = useState('');
 
-    const [phone, setPhone] = useState('');
+    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
@@ -25,24 +24,27 @@ export default function LoginScreen() {
 
     const handleLogin = async () => {
         const next: Errors = {};
-        const digits = phoneDigits(phone);
+        const trimmedEmail = email.trim();
 
-        if (digits.length < 9 || digits.length > 12) next.phone = 'Nomor HP tidak valid';
-        if (password.length < 6) next.password = 'Kata sandi minimal 6 karakter';
+        if (!trimmedEmail.includes('@')) next.email = 'Email tidak valid';
+        if (password.length < 8) next.password = 'Password minimal 8 karakter';
 
         setErrors(next);
         if (Object.keys(next).length > 0) return;
 
         setLoading(true);
         SetFormError('');
-        const result = await login(digits, password);
-        setLoading(false);
 
-        if (!result.ok) {
-            SetFormError(result.error);
-            return;
-        }
-        router.replace('./home');
+        signInWithEmailAndPassword(auth, trimmedEmail, password)
+            .then((userCredential) => {
+                const user = userCredential.user;
+                setLoading(false);
+                router.replace('./home');
+        })
+        .catch((error) => {
+            setLoading(false);
+            SetFormError('Email atau password salah');
+        });
     };
 
     return (
@@ -75,23 +77,19 @@ export default function LoginScreen() {
                             </View>
                         ) : null}
                         <TextField
-                            label="Nomor HP"
-                            placeholder="812 3456 7890"
-                            value={phone}
-                            onChangeText={(text) => setPhone(formatPhone(text))}
-                            keyboardType="phone-pad"
-                            autoComplete="tel-national"
-                            error={errors.phone}
-                            left={
-                                <View className="mr-3 border-r border-border pr-3">
-                                    <Text className="font-body-medium text-body text-ink">+62</Text>
-                                </View>
-                            }
+                            label="Email"
+                            placeholder="nama@gmail.com"
+                            value={email}
+                            onChangeText={setEmail}
+                            keyboardType="email-address"
+                            autoCapitalize="none"
+                            autoComplete="email"
+                            error={errors.email}
                         />
 
                         <TextField
-                            label="Kata Sandi"
-                            placeholder="Masukkan kata sandi"
+                            label="Password"
+                            placeholder="Masukkan Password"
                             value={password}
                             onChangeText={setPassword}
                             secureTextEntry={!showPassword}
@@ -103,7 +101,7 @@ export default function LoginScreen() {
                                     onPress={() => setShowPassword((visible) => !visible)}
                                     hitSlop={12}
                                     accessibilityRole="button"
-                                    accessibilityLabel={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}>
+                                    accessibilityLabel={showPassword ? 'Sembunyikan password' : 'Lihat password'}>
                                     {showPassword ? (
                                         <EyeOff size={20} strokeWidth={1.5} color={colors.inkMuted} />
                                     ) : (
