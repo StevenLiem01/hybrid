@@ -1,6 +1,9 @@
 import { View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { User } from 'lucide-react-native';
+import { signOut } from 'firebase/auth';
+import { auth } from '../../../firebaseConfig';
+
 import { colors } from '@/constants/palette';
 import { useAuth } from '@/auth/auth';
 import Button from '@/components/ui/button';
@@ -10,8 +13,8 @@ export default function Profil() {
     const { user, logout } = useAuth();
     const router = useRouter();
 
-    const handleLogout = () => {
-        logout();
+    const handleLogout = async () => {
+        await signOut(auth);
         router.replace('/login');
     };
 

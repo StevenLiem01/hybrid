@@ -8,6 +8,7 @@
 ## Lampiran
 - Video Demo: https://drive.google.com/file/d/1-NusIa3wKnoQ05xSTE49HD6xH5JuY_zc/view?usp=sharing
 - Screenshot: https://drive.google.com/drive/folders/1PXjxjcEdL8369QJPFzTNTMO3z1u57WfR?usp=sharing
+- Video Penjelasan Sesi 12: https://drive.google.com/file/d/1lrZpfhbeBuE4UIkkxZXf4SuueK7NKJmK/view?usp=sharing
 
 ## 🚀 Cara Menjalankan Aplikasi
 1. Clone repositori: `git clone https://github.com/StevenLiem01/hybrid`

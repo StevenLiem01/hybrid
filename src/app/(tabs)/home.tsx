@@ -2,12 +2,13 @@ import { Redirect, useRoute, useRouter } from "expo-router";
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { ArrowRight, Check, Clock, Plus, Scissors, Star } from 'lucide-react-native';
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { auth } from '../../../firebaseConfig';
+import { onAuthStateChanged, type User } from "firebase/auth";
 
 import Button from '@/components/ui/button';
 import { colors } from '@/constants/palette';
-import { useAuth } from '@/auth/auth';
 import { booking, barbers, products } from '@/constants/dummy';
 
 function SectionHeader({ title }: { title: string }) {
@@ -124,13 +125,20 @@ function ProductCard({ product }: { product: (typeof products)[number] }) {
 
 export default function Home() {
     const router = useRouter();
-    const { user, logout } = useAuth();
+    const [firebaseUser, setFirebaseUser] = useState<User | null>(auth.currentUser);
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, (user) => {
+            setFirebaseUser(user);
+        });
+        return unsubscribe;
+    }, []);
     const [favoriteIds, setFavoriteIds] = useState<string[]>(['b1', 'b2']);
 
     const toggleFavorite = (id: string) =>
         setFavoriteIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
-    const firstName = user?.name.split(' ')[0] ?? '';
+    const displayName = firebaseUser?.displayName || firebaseUser?.email?.split('@')[0] || 'Pengguna';
+    const firstName = displayName.split(' ')[0];
     const initial = firstName.charAt(0).toUpperCase();
 
     const sortedBarbers = [...barbers].sort(

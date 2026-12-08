@@ -1,6 +1,7 @@
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react-native';
 import { useState } from 'react';
-import { useAuth } from '@/auth/auth';
+import { auth } from '../../firebaseConfig'
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,9 +9,8 @@ import Button from '@/components/ui/button';
 import TextField from '@/components/ui/text-field';
 import { colors } from '@/constants/palette';
 import { useRouter } from 'expo-router';
-import { formatPhone, phoneDigits } from '@/auth/formatPhone';
 
-type Errors = { name?: string; phone?: string; password?: string; confirm?: string };
+type Errors = { name?: string; email?: string; password?: string; confirm?: string };
 
 function PasswordToggle({ visible, onToggle }: { visible: boolean; onToggle: () => void }) {
     return (
@@ -30,10 +30,9 @@ function PasswordToggle({ visible, onToggle }: { visible: boolean; onToggle: () 
 
 export default function RegisterScreen() {
     const router = useRouter();
-    const { register } = useAuth();
 
     const [name, setName] = useState('');
-    const [phone, setPhone] = useState('');
+    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirm, setConfirm] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -54,25 +53,34 @@ export default function RegisterScreen() {
 
     const handleRegister = async () => {
         const next: Errors = {};
-        const digits = phoneDigits(phone);
+        const trimmedEmail = email.trim();
 
         if (name.trim().length < 2) next.name = 'Nama minimal 2 karakter';
-        if (digits.length < 9 || digits.length > 12) next.phone = 'Nomor HP tidak valid';
-        if (password.length < 6) next.password = 'Kata sandi minimal 6 karakter';
-        if (!confirm) next.confirm = 'Ulangi kata sandi';
-        else if (confirm !== password) next.confirm = 'Kata sandi tidak cocok';
+        if (!trimmedEmail.includes('@')) next.email = 'Email tidak valid';
+        if (password.length < 8) next.password = 'Password minimal 8 karakter';
+        if (!confirm) next.confirm = 'Ulangi Password';
+        else if (confirm !== password) next.confirm = 'Password tidak cocok';
 
         setErrors(next);
         if (Object.keys(next).length > 0) return;
 
         setLoading(true);
-        const result = await register(name, digits, password);
-        setLoading(false);
-        if (!result.ok) {
-            setErrors({ phone: result.error });
-            return;
-        }
-        router.replace('./home');
+        createUserWithEmailAndPassword(auth, trimmedEmail, password)
+            .then(async (userCredential) => {
+                const user = userCredential.user;
+                await updateProfile(user, {displayName: name.trim()});
+                setLoading(false);
+                router.replace('./home');
+            })
+            .catch((error) => {
+                setLoading(false);
+                setErrors({
+                    email:
+                        error.code === 'auth/email-already-in-use'
+                        ? 'Email ini sudah terdaftar'
+                        : 'Gagal mendaftar, coba lagi',
+                });
+            });
     };
 
     return (
@@ -116,26 +124,22 @@ export default function RegisterScreen() {
                         />
 
                         <TextField
-                            label="Nomor HP"
-                            placeholder="812 3456 7890"
-                            value={phone}
+                            label="Email"
+                            placeholder="lutherking@gmail.com"
+                            value={email}
                             onChangeText={(text) => {
-                                setPhone(formatPhone(text));
-                                setErrors((prev) => ({ ...prev, phone: undefined }));
+                                setEmail(text);
+                                clearError('email');
                             }}
-                            keyboardType="phone-pad"
-                            autoComplete="tel-national"
-                            error={errors.phone}
-                            left={
-                                <View className="mr-3 border-r border-border pr-3">
-                                    <Text className="font-body-medium text-body text-ink">+62</Text>
-                                </View>
-                            }
+                            keyboardType="email-address"
+                            autoComplete="email"
+                            error={errors.email}
+                            autoCapitalize='none'
                         />
 
                         <TextField
-                            label="Kata sandi"
-                            placeholder="Minimal 6 karakter"
+                            label="Password"
+                            placeholder="Minimal 8 karakter"
                             value={password}
                             onChangeText={(text) => {
                                 setPassword(text);
