@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import Button from '@/components/ui/button';
 import { colors } from '@/constants/palette';
-import { hari, bulan } from '@/constants/dummy';
+import { hari, bulan } from '@/constants/config';
 
 type BookingDraft = {
     barber: { id: string; name: string; specialty: string; rating: string };

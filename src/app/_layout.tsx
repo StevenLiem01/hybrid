@@ -13,7 +13,6 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 
 import { colors } from '@/constants/palette';
-import { AuthProvider } from '@/auth/auth';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -50,13 +49,11 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={AppTheme}>
-      <AuthProvider>
-        <View className="flex-1 bg-muted/30">
-          <View className="mx-auto flex-1 w-full max-w-[430px] bg-paper shadow-sm">
-            <Stack screenOptions={{ headerShown: false }} />
-          </View>
+      <View className="flex-1 bg-muted/30">
+        <View className="mx-auto flex-1 w-full max-w-[430px] bg-paper shadow-sm">
+          <Stack screenOptions={{ headerShown: false }} />
         </View>
-      </AuthProvider>
+      </View>
     </ThemeProvider>
   );
 }

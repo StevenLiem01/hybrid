@@ -6,7 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import Button from '@/components/ui/button';
 import { colors } from '@/constants/palette';
-import { barbers, booked, services, hari, bulan, weekdays, waktu, card_selected, card_idle } from '@/constants/dummy';
+import { barbers, booked, services } from '@/constants/dummy';
+import { hari, bulan, weekdays, waktu, card_selected, card_idle } from '@/constants/config';
 import { addDays, dayKey, toIsoDate, slotToMinutes, chunk, Rp } from "@/constants/helper";
 
 const h_1 = 1;

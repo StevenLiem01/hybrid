@@ -1,17 +1,27 @@
+import { useEffect, useState } from 'react';
 import { View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { User } from 'lucide-react-native';
-import { signOut } from 'firebase/auth';
+import { onAuthStateChanged, signOut, type User as FirebaseUser } from 'firebase/auth';
 import { auth } from '../../../firebaseConfig';
 
 import { colors } from '@/constants/palette';
-import { useAuth } from '@/auth/auth';
 import Button from '@/components/ui/button';
 import { useRouter } from 'expo-router';
 
 export default function Profil() {
-    const { user, logout } = useAuth();
     const router = useRouter();
+    const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(auth.currentUser);
+
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, (user) => {
+            setFirebaseUser(user);
+        });
+        return unsubscribe;
+    }, []);
+
+    const displayName =
+        firebaseUser?.displayName || firebaseUser?.email?.split('@')[0] || 'Pengguna';
 
     const handleLogout = async () => {
         await signOut(auth);
@@ -24,10 +34,10 @@ export default function Profil() {
                 <User size={40} strokeWidth={1.5} color={colors.pole} />
             </View>
             <Text className="text-center font-display text-headline-md text-ink">
-                {user?.name ?? 'Pengguna'}
+                {displayName}
             </Text>
             <Text className="mt-1 text-center font-body text-body text-ink-muted">
-                +62 {user?.phone ?? '-'}
+                {firebaseUser?.email ?? '-'}
             </Text>
 
             <View className="mt-8 w-full max-w-[280px]">

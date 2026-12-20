@@ -17,7 +17,8 @@
         "foregroundImage": "./src/components/icon/android-icon-foreground.png",
         "backgroundImage": "./src/components/icon/android-icon-background.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.stevenliem.JATI"
     },
     "web": {
       "output": "static",
@@ -38,6 +39,22 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4dff36a9-d04e-42d3-8453-d956d9a2b3d7"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/4dff36a9-d04e-42d3-8453-d956d9a2b3d7"
     }
   }
 }

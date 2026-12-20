@@ -1,5 +1,5 @@
-import { Redirect, useRoute, useRouter } from "expo-router";
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useRouter } from "expo-router";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { ArrowRight, Check, Clock, Plus, Scissors, Star } from 'lucide-react-native';
 import { useEffect, useState } from "react";
@@ -9,7 +9,9 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 
 import Button from '@/components/ui/button';
 import { colors } from '@/constants/palette';
-import { booking, barbers, products } from '@/constants/dummy';
+import { booking } from '@/constants/dummy';
+import { resolveImage } from '@/constants/images';
+import { fetchBarbers, fetchProducts, type Barber, type Product } from '@/services/firestore';
 
 function SectionHeader({ title }: { title: string }) {
     const router = useRouter();
@@ -33,17 +35,24 @@ function BarberCard({
     favorite,
     onToggleFavorite,
 }: {
-    barber: (typeof barbers)[number];
+    barber: Barber;
     favorite: boolean;
     onToggleFavorite: () => void;
 }) {
     const router = useRouter();
+    const photo = resolveImage(barber.photoUrl ?? barber.imageKey);
     return (
         <View className="w-[210px] gap-2 rounded-card border border-border bg-card p-3">
-            <View className="h-[210px] w-full overflow-hidden rounded-control border border-border bg-muted">
-                <Image source={barber.photo}
-                    style={{ width: '100%', height: '100%', resizeMode: 'cover' }}
-                />
+            <View className="h-[210px] w-full items-center justify-center overflow-hidden rounded-control border border-border bg-muted">
+                {photo ? (
+                    <Image
+                        source={photo}
+                        style={{ width: '100%', height: '100%' }}
+                        contentFit="cover"
+                    />
+                ) : (
+                    <Scissors size={32} strokeWidth={1.5} color={colors.inkMuted} />
+                )}
 
                 {favorite ? (
                     <View className="absolute left-2 top-2 rounded-full bg-pole px-2.5 py-1">
@@ -90,15 +99,22 @@ function BarberCard({
     );
 }
 
-function ProductCard({ product }: { product: (typeof products)[number] }) {
+function ProductCard({ product }: { product: Product }) {
     const router = useRouter();
+    const photo = resolveImage(product.photoUrl ?? product.imageKey);
     return (
         <View className="w-[48.5%] justify-between rounded-card border border-border bg-card p-3">
             <View className="gap-1">
-                <View className="mb-1 h-[140px] w-full overflow-hidden rounded-lg border border-border bg-card p-2">
-                    <Image source={product.photo}
-                        style={{ width: '100%', height: '100%', resizeMode: 'contain' }}
-                    />
+                <View className="mb-1 h-[140px] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-card p-2">
+                    {photo ? (
+                        <Image
+                            source={photo}
+                            style={{ width: '100%', height: '100%' }}
+                            contentFit="contain"
+                        />
+                    ) : (
+                        <Scissors size={28} strokeWidth={1.5} color={colors.inkMuted} />
+                    )}
                 </View>
                 <Text className="font-body text-caption text-ink-muted">{product.category}</Text>
                 <Text
@@ -126,13 +142,43 @@ function ProductCard({ product }: { product: (typeof products)[number] }) {
 export default function Home() {
     const router = useRouter();
     const [firebaseUser, setFirebaseUser] = useState<User | null>(auth.currentUser);
+    const [barbers, setBarbers] = useState<Barber[]>([]);
+    const [products, setProducts] = useState<Product[]>([]);
+    const [loadingData, setLoadingData] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (user) => {
             setFirebaseUser(user);
         });
         return unsubscribe;
     }, []);
-    const [favoriteIds, setFavoriteIds] = useState<string[]>(['b1', 'b2']);
+
+    useEffect(() => {
+        let active = true;
+        async function loadMasterData() {
+            try {
+                setLoadError(null);
+                const [barberList, productList] = await Promise.all([
+                    fetchBarbers(),
+                    fetchProducts(),
+                ]);
+                if (!active) return;
+                setBarbers(barberList);
+                setProducts(productList);
+            } catch {
+                if (!active) return;
+                setLoadError('Gagal memuat data dari server.');
+            } finally {
+                if (active) setLoadingData(false);
+            }
+        }
+        loadMasterData();
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const toggleFavorite = (id: string) =>
         setFavoriteIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -144,6 +190,8 @@ export default function Home() {
     const sortedBarbers = [...barbers].sort(
         (a, b) => Number(favoriteIds.includes(b.id)) - Number(favoriteIds.includes(a.id)),
     );
+    const bookingBarber = barbers.find((b) => b.name === booking.barber) ?? barbers[0];
+    const bookingBarberPhoto = resolveImage(bookingBarber?.photoUrl ?? bookingBarber?.imageKey);
 
     return (
         <SafeAreaView className="flex-1 bg-paper">
@@ -190,10 +238,15 @@ export default function Home() {
                         <View className="flex-row items-center justify-between rounded-lg border border-border bg-muted p-3">
                             <View className="flex-1 flex-row items-center gap-3">
                                 <View className="h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-border bg-card">
-                                    <Image source={barbers[0].photo}
-                                        style={{ width: '100%', height: '100%' }}
-                                        contentFit="cover"
-                                    />
+                                    {bookingBarberPhoto ? (
+                                        <Image
+                                            source={bookingBarberPhoto}
+                                            style={{ width: '100%', height: '100%' }}
+                                            contentFit="cover"
+                                        />
+                                    ) : (
+                                        <Scissors size={18} strokeWidth={1.5} color={colors.pole} />
+                                    )}
                                 </View>
                                 <View className="flex-1">
                                     <Text className="font-body-medium text-caption text-ink-muted">Barber</Text>
@@ -223,32 +276,64 @@ export default function Home() {
                     />
                 </View>
 
+                {loadError ? (
+                    <View className="mb-6 px-5">
+                        <View className="rounded-control border border-danger/30 bg-danger-soft p-3">
+                            <Text className="text-center font-body-medium text-caption text-danger">
+                                {loadError}
+                            </Text>
+                        </View>
+                    </View>
+                ) : null}
+
                 <View className="mb-8">
                     <View className="px-5">
                         <SectionHeader title="Barber langgananmu" />
                     </View>
-                    <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerClassName="gap-3 px-5">
-                        {sortedBarbers.map((barber) => (
-                            <BarberCard
-                                key={barber.id}
-                                barber={barber}
-                                favorite={favoriteIds.includes(barber.id)}
-                                onToggleFavorite={() => toggleFavorite(barber.id)}
-                            />
-                        ))}
-                    </ScrollView>
+                    {loadingData ? (
+                        <View className="items-center justify-center py-8">
+                            <ActivityIndicator color={colors.pole} />
+                        </View>
+                    ) : sortedBarbers.length === 0 ? (
+                        <View className="px-5">
+                            <Text className="font-body text-body text-ink-muted">
+                                Belum ada data barber tersedia.
+                            </Text>
+                        </View>
+                    ) : (
+                        <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            contentContainerClassName="gap-3 px-5">
+                            {sortedBarbers.map((barber) => (
+                                <BarberCard
+                                    key={barber.id}
+                                    barber={barber}
+                                    favorite={favoriteIds.includes(barber.id)}
+                                    onToggleFavorite={() => toggleFavorite(barber.id)}
+                                />
+                            ))}
+                        </ScrollView>
+                    )}
                 </View>
 
                 <View className="px-5">
                     <SectionHeader title="Produk pilihan" />
-                    <View className="flex-row flex-wrap justify-between gap-y-3">
-                        {products.map((product) => (
-                            <ProductCard key={product.id} product={product} />
-                        ))}
-                    </View>
+                    {loadingData ? (
+                        <View className="items-center justify-center py-8">
+                            <ActivityIndicator color={colors.pole} />
+                        </View>
+                    ) : products.length === 0 ? (
+                        <Text className="font-body text-body text-ink-muted">
+                            Belum ada produk tersedia.
+                        </Text>
+                    ) : (
+                        <View className="flex-row flex-wrap justify-between gap-y-3">
+                            {products.map((product) => (
+                                <ProductCard key={product.id} product={product} />
+                            ))}
+                        </View>
+                    )}
                 </View>
             </ScrollView>
         </SafeAreaView>
